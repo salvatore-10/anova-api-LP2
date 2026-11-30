@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANOVA API - Analisis de Varianza</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>ANOVA API</h1>
+      <p class="subtitle">Analisis de Varianza de Uno y Dos Factores</p>
+    </div>
+    <div id="sesion-info" class="sesion-box oculto">
+      <span id="usuario-badge"></span>
+      <button id="btn-logout" class="btn btn-secundario">Cerrar sesion</button>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <div id="alerta" class="alerta oculto"></div>
+
+    <section id="seccion-login" class="tarjeta">
+      <h2>Iniciar sesion</h2>
+      <form id="form-login" class="grid-form">
+        <label>
+          Usuario (correo)
+          <input type="text" id="login-usuario" required placeholder="user@anova.com" />
+        </label>
+        <label>
+          Contrasena
+          <input type="password" id="login-password" required placeholder="********" />
+        </label>
+        <button type="submit" class="btn btn-primario">Ingresar</button>
+      </form>
+      <p class="ayuda">Prueba con <strong>admin@anova.com</strong> / <strong>admin123</strong> o <strong>user@anova.com</strong> / <strong>user123</strong>.</p>
+    </section>
+
+    <section id="seccion-app" class="oculto">
+      <div class="tabs">
+        <button class="tab activa" data-tab="uno-factor">ANOVA 1 Factor</button>
+        <button class="tab" data-tab="dos-factores">ANOVA 2 Factores</button>
+        <button class="tab" data-tab="historial">Historial</button>
+        <button id="tab-admin" class="tab oculto" data-tab="admin">Usuarios (Admin)</button>
+      </div>
+
+      <div id="panel-uno-factor" class="tarjeta panel">
+        <h2>ANOVA de Un Factor</h2>
+        <p class="ayuda">Escribe cada grupo en una linea con formato <code>Grupo: 10, 12, 11</code> (minimo 2 grupos y 2 valores por grupo).</p>
+        <form id="form-uno-factor" class="grid-form">
+          <label>
+            Datos por grupo
+            <textarea id="uf-grupos" rows="5" required>Grupo A: 10, 12, 11, 13
+Grupo B: 20, 22, 21, 19
+Grupo C: 15, 14, 16, 15</textarea>
+          </label>
+          <label>
+            Nivel de significancia (alfa)
+            <input type="number" id="uf-alfa" step="0.01" min="0" max="0.99" value="0.05" required />
+          </label>
+          <button type="submit" class="btn btn-primario">Ejecutar ANOVA 1 Factor</button>
+        </form>
+      </div>
+
+      <div id="panel-dos-factores" class="tarjeta panel oculto">
+        <h2>ANOVA de Dos Factores</h2>
+        <p class="ayuda">Escribe cada observacion en una linea con formato <code>FactorA, FactorB, Valor</code> (minimo 2 observaciones por celda).</p>
+        <form id="form-dos-factores" class="grid-form">
+          <label>
+            Observaciones
+            <textarea id="df-obs" rows="8" required>Metodo1, TurnoManana, 10
+Metodo1, TurnoManana, 12
+Metodo1, TurnoTarde, 15
+Metodo1, TurnoTarde, 17
+Metodo2, TurnoManana, 20
+Metodo2, TurnoManana, 22
+Metodo2, TurnoTarde, 28
+Metodo2, TurnoTarde, 30</textarea>
+          </label>
+          <label>
+            Nivel de significancia (alfa)
+            <input type="number" id="df-alfa" step="0.01" min="0" max="0.99" value="0.05" required />
+          </label>
+          <button type="submit" class="btn btn-primario">Ejecutar ANOVA 2 Factores</button>
+        </form>
+      </div>
+
+      <div id="panel-historial" class="tarjeta panel oculto">
+        <div class="fila-flex">
+          <h2>Historial de Analisis</h2>
+          <button id="btn-refrescar-historial" class="btn btn-secundario">Actualizar</button>
+        </div>
+        <div id="lista-historial"></div>
+      </div>
+
+      <div id="panel-admin" class="tarjeta panel oculto">
+        <h2>Administracion de Usuarios</h2>
+        <form id="form-crear-usuario" class="grid-form">
+          <label>
+            Nuevo usuario
+            <input type="text" id="nuevo-usuario" required placeholder="nuevo@anova.com" />
+          </label>
+          <label>
+            Contrasena
+            <input type="password" id="nuevo-password" required minlength="6" placeholder="minimo 6 caracteres" />
+          </label>
+          <label>
+            Rol
+            <select id="nuevo-rol">
+              <option value="usuario">usuario</option>
+              <option value="admin">admin</option>
+            </select>
+          </label>
+          <button type="submit" class="btn btn-primario">Crear usuario</button>
+        </form>
+        <div id="lista-usuarios" class="espacio-arriba"></div>
+      </div>
+
+      <section id="panel-resultados" class="tarjeta espacio-arriba oculto">
+        <div class="fila-flex">
+          <h2>Resultado del Analisis</h2>
+          <button id="btn-toggle-json" type="button" class="btn btn-secundario btn-sm">Ver JSON tecnico</button>
+        </div>
+        <p id="res-conclusion" class="conclusion"></p>
+        <div id="res-metricas" class="metricas-grid"></div>
+        <div id="res-extra" class="espacio-arriba"></div>
+        <div class="tabla-wrap espacio-arriba">
+          <h3>Tabla ANOVA</h3>
+          <table class="tabla-anova">
+            <thead>
+              <tr>
+                <th>Fuente</th>
+                <th>SC (suma de cuadrados)</th>
+                <th>GL (grados de libertad)</th>
+                <th>MC (media cuadratica)</th>
+                <th>F (estadistico F)</th>
+                <th>p-valor (probabilidad de significancia)</th>
+              </tr>
+            </thead>
+            <tbody id="res-tabla-body"></tbody>
+          </table>
+        </div>
+        <pre id="res-json" class="codigo-json espacio-arriba oculto"></pre>
+      </section>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
